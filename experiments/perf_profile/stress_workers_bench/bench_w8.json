@@ -1,0 +1,769 @@
+{
+  "seed": 20261103,
+  "trials": 4,
+  "device": "cpu",
+  "cases": [
+    "nominal-01",
+    "eval-01"
+  ],
+  "tiers": [
+    {
+      "name": "tier0_clean",
+      "randomize": false,
+      "observation_noise": false,
+      "action_noise": 0.0
+    },
+    {
+      "name": "tier1_sensor_action_noise",
+      "randomize": false,
+      "observation_noise": true,
+      "action_noise": 0.04
+    },
+    {
+      "name": "tier2_domain_rand_push",
+      "randomize": true,
+      "observation_noise": true,
+      "action_noise": 0.02
+    },
+    {
+      "name": "tier3_extreme_stress",
+      "randomize": true,
+      "observation_noise": true,
+      "action_noise": 0.06
+    }
+  ],
+  "checkpoints": [
+    {
+      "label": "official_demo",
+      "path": "/home/ubuntu-user/soccer_robot/master_project_q1_robot_soccer/logs/q1-pole-weaving/pole-demo.pt",
+      "identity": {
+        "format": "supermimic_pole_weaving_profile_v1",
+        "profile": "pole-weaving",
+        "seed": 20261103,
+        "device": "cuda:0",
+        "config_path": "/home/xiaofengkuang/Develop/master_project_q1_robot_soccer/courses/pole-weaving/pole_task/config.json",
+        "config_sha256": "0cd7e59790676624048fd2fa58ccde3968c2c7581aa79520cf4d5d8ae8647855",
+        "source_revision": "e023c3147e5c20af17f329e0b467538f627a27cb",
+        "source_warmup_checkpoint_id": "warmup_checkpoint",
+        "source_warmup_checkpoint_path": "/home/xiaofengkuang/Develop/master_project_q1_robot_soccer/courses/pole-weaving/pole_task/assets/checkpoints/warmup.pt",
+        "source_warmup_checkpoint_sha256": "b27dabb8c1f1698b669f7dcb59b5b08f1655a7a43f85b57b2686f76096a224f5",
+        "source_final_checkpoint_id": "passed_final_checkpoint_reference",
+        "source_final_checkpoint_sha256": "c42237dff52a5664d83af37fa7afed00670d09955f562855161dc59f7b73f8d6",
+        "source_final_checkpoint_loaded": false,
+        "source_config": "/home/xiaofengkuang/Develop/master_project_q1_robot_soccer/courses/pole-weaving/pole_task/data/source-configs/warmup-v10.toml",
+        "source_config_sha256": "781f71ec1720c2d33f336154c494b2c9a45d6843a9f20060c042d381a6907c98",
+        "source_state_dict_mapping": "identity for actor, world model, critic and robot; no renamed or skipped keys",
+        "robot_xml_sha256": "d9442f0de18071b100d927e310bc58b04e7be305fea8f126893b2700e8c4bd3b",
+        "data_manifest": "/home/xiaofengkuang/Develop/master_project_q1_robot_soccer/courses/pole-weaving/pole_task/data/manifest.json",
+        "data_manifest_sha256": "e4b532f4ff6d34a21eb39d87492d0034b6b15f72164c1f6225ff16ea1c780b48",
+        "data_split": {
+          "train": {
+            "nominal-01": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+            "straight": "straight:4002294f66aded795eecb04f2c943a1a86fd95e66dc0ff66075bdef040dc8485",
+            "left_turn": "left_turn:43d19be7b0a63bd4ad47249b958c5fff6482dd5fd4a83872ff2008f3d61c462a",
+            "right_turn": "right_turn:b5bb2403ee13810ae265e1c7495d537270c62fe2f94e1d4a690f4b8a3369aca7"
+          },
+          "held_out": {
+            "eval-01": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338"
+          }
+        },
+        "recipe": {
+          "format": "supermimic_source_task_7_7_recipe_v1",
+          "source_revision": "e023c3147e5c20af17f329e0b467538f627a27cb",
+          "warmup_checkpoint_id": "warmup_checkpoint",
+          "warmup_checkpoint_sha256": "b27dabb8c1f1698b669f7dcb59b5b08f1655a7a43f85b57b2686f76096a224f5",
+          "final_checkpoint_id": "passed_final_checkpoint_reference",
+          "final_checkpoint_sha256": "c42237dff52a5664d83af37fa7afed00670d09955f562855161dc59f7b73f8d6",
+          "stages": [
+            {
+              "name": "warmup",
+              "updates": 2000,
+              "start_update": 1,
+              "end_update": 2000,
+              "actor_updates_enabled": false,
+              "randomize": false,
+              "freeze_pole_input_columns": false
+            },
+            {
+              "name": "actor",
+              "updates": 500,
+              "start_update": 2001,
+              "end_update": 2500,
+              "actor_updates_enabled": true,
+              "randomize": true,
+              "freeze_pole_input_columns": true
+            }
+          ],
+          "optimizers": {
+            "model": {
+              "name": "adam",
+              "learning_rate": 0.0001,
+              "betas": [
+                0.9,
+                0.999
+              ],
+              "eps": 1e-08,
+              "weight_decay": 0.0
+            },
+            "actor": {
+              "name": "adam",
+              "learning_rate": 1e-05,
+              "betas": [
+                0.9,
+                0.95
+              ],
+              "eps": 1e-08,
+              "weight_decay": 0.0
+            },
+            "critic": {
+              "name": "adam",
+              "learning_rate": 0.0001,
+              "betas": [
+                0.9,
+                0.999
+              ],
+              "eps": 1e-08,
+              "weight_decay": 0.0
+            }
+          },
+          "imagination_horizon": 32,
+          "model_batch_size": 512,
+          "policy_batch_size": 512,
+          "model_batches": 10,
+          "critic_epochs": 5,
+          "critic_minibatches": 4,
+          "action_scale": 0.5,
+          "clean_policy_actions": true,
+          "modeled_action_delay": true,
+          "learning_rate_schedule": {
+            "kind": "cosine",
+            "period_updates": 250000,
+            "floor": 0.03
+          }
+        },
+        "started_unix": 1794401546.9004438,
+        "resume_checkpoint": "/home/xiaofengkuang/Develop/master_project_q1_robot_soccer/logs/q1-pole-weaving/run-20261111-204952/latest.pt",
+        "resume_checkpoint_sha256": "0bbb74f0b02387bb93ad85b10073f8da2db2b2dd75bc688d348a814ed23aaf0e",
+        "resumed_from_update": 25,
+        "checkpoint_sha256": "52cd393106384c28137707efda25739e69f39a64c17e29f341e4808e5bc1847d",
+        "checkpoint_path": "/home/ubuntu-user/soccer_robot/master_project_q1_robot_soccer/logs/q1-pole-weaving/pole-demo.pt",
+        "checkpoint_format": "supermimic_pole_weaving_profile_v1",
+        "source_manifest": "/home/ubuntu-user/soccer_robot/master_project_q1_robot_soccer/courses/pole-weaving/pole_task/source_manifest.json",
+        "source_verified_artifacts": [
+          "warmup_config",
+          "actor_config",
+          "robot_xml",
+          "course_catalog",
+          "course_geometry"
+        ],
+        "source_actor_parity_tolerance": 1e-06
+      },
+      "results": {
+        "nominal-01": {
+          "tier0_clean": {
+            "trials": 4,
+            "passed_count": 4,
+            "pass_rate": 1.0,
+            "route_completed_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.041755210144633174,
+            "rmse_std": 0.0,
+            "endpoint_mean": 0.060882046471510236,
+            "endpoint_std": 0.0,
+            "steps_mean": 675.0,
+            "trial_results": [
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.060882046471510236,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.041755210144633174,
+                "success": true,
+                "trial": 0,
+                "seed": 20261103,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.060882046471510236,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.041755210144633174,
+                "success": true,
+                "trial": 1,
+                "seed": 20261104,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.060882046471510236,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.041755210144633174,
+                "success": true,
+                "trial": 2,
+                "seed": 20261105,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.060882046471510236,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.041755210144633174,
+                "success": true,
+                "trial": 3,
+                "seed": 20261106,
+                "passed": true
+              }
+            ]
+          },
+          "tier1_sensor_action_noise": {
+            "trials": 4,
+            "passed_count": 4,
+            "pass_rate": 1.0,
+            "route_completed_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.04226462742587349,
+            "rmse_std": 0.001699839429549127,
+            "endpoint_mean": 0.058263235775681786,
+            "endpoint_std": 0.009316825127448747,
+            "steps_mean": 675.0,
+            "trial_results": [
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.07238933704832082,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.039668080423706495,
+                "success": true,
+                "trial": 0,
+                "seed": 20261103,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.06015434037478956,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.04403735702568491,
+                "success": true,
+                "trial": 1,
+                "seed": 20261104,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.047442652569317435,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.041859880685546795,
+                "success": true,
+                "trial": 2,
+                "seed": 20261105,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.05306661311029934,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.04349319156855573,
+                "success": true,
+                "trial": 3,
+                "seed": 20261106,
+                "passed": true
+              }
+            ]
+          },
+          "tier2_domain_rand_push": {
+            "trials": 4,
+            "passed_count": 4,
+            "pass_rate": 1.0,
+            "route_completed_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.03365702044348729,
+            "rmse_std": 0.005362177233243456,
+            "endpoint_mean": 0.03293155964516704,
+            "endpoint_std": 0.019548547027909972,
+            "steps_mean": 675.0,
+            "trial_results": [
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.023457608980277767,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.026181264963245382,
+                "success": true,
+                "trial": 0,
+                "seed": 20261103,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.0204144405303768,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.03445925740617728,
+                "success": true,
+                "trial": 1,
+                "seed": 20261104,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.06673438697018705,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.032738585824416404,
+                "success": true,
+                "trial": 2,
+                "seed": 20261105,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.021119802099826526,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.0412489735801101,
+                "success": true,
+                "trial": 3,
+                "seed": 20261106,
+                "passed": true
+              }
+            ]
+          },
+          "tier3_extreme_stress": {
+            "trials": 4,
+            "passed_count": 4,
+            "pass_rate": 1.0,
+            "route_completed_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.034295424182841934,
+            "rmse_std": 0.004644700964437937,
+            "endpoint_mean": 0.028923314869939244,
+            "endpoint_std": 0.0211101924163903,
+            "steps_mean": 675.0,
+            "trial_results": [
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.032960693405058986,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.0296459261614499,
+                "success": true,
+                "trial": 0,
+                "seed": 20261103,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.0041912097326882915,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.03119867054181593,
+                "success": true,
+                "trial": 1,
+                "seed": 20261104,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.06095532240262335,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.03462714733832275,
+                "success": true,
+                "trial": 2,
+                "seed": 20261105,
+                "passed": true
+              },
+              {
+                "case_id": "nominal-01",
+                "reference_id": "nominal-01:6c49b6df27172d3daf00348849418592e893797908a07543d14b0b6f6f3d51a3",
+                "steps": 675,
+                "endpoint_distance_m": 0.017586033939386354,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.04170995268977914,
+                "success": true,
+                "trial": 3,
+                "seed": 20261106,
+                "passed": true
+              }
+            ]
+          }
+        },
+        "eval-01": {
+          "tier0_clean": {
+            "trials": 4,
+            "passed_count": 4,
+            "pass_rate": 1.0,
+            "route_completed_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.04084334941997024,
+            "rmse_std": 0.0,
+            "endpoint_mean": 0.064352256802933,
+            "endpoint_std": 0.0,
+            "steps_mean": 671.0,
+            "trial_results": [
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.064352256802933,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.04084334941997024,
+                "success": true,
+                "trial": 0,
+                "seed": 20261103,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.064352256802933,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.04084334941997024,
+                "success": true,
+                "trial": 1,
+                "seed": 20261104,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.064352256802933,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.04084334941997024,
+                "success": true,
+                "trial": 2,
+                "seed": 20261105,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.064352256802933,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.04084334941997024,
+                "success": true,
+                "trial": 3,
+                "seed": 20261106,
+                "passed": true
+              }
+            ]
+          },
+          "tier1_sensor_action_noise": {
+            "trials": 4,
+            "passed_count": 4,
+            "pass_rate": 1.0,
+            "route_completed_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.04006542151849613,
+            "rmse_std": 0.0013756041202571167,
+            "endpoint_mean": 0.0634507810620566,
+            "endpoint_std": 0.005101815750592727,
+            "steps_mean": 671.0,
+            "trial_results": [
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.06594783937985058,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.042418481313132056,
+                "success": true,
+                "trial": 0,
+                "seed": 20261103,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.0704846044611087,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.03957232316043469,
+                "success": true,
+                "trial": 1,
+                "seed": 20261104,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.05990707479228444,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.03930775174305118,
+                "success": true,
+                "trial": 2,
+                "seed": 20261105,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.05746360561498269,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.038963129857366614,
+                "success": true,
+                "trial": 3,
+                "seed": 20261106,
+                "passed": true
+              }
+            ]
+          },
+          "tier2_domain_rand_push": {
+            "trials": 4,
+            "passed_count": 4,
+            "pass_rate": 1.0,
+            "route_completed_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.03128335546954318,
+            "rmse_std": 0.0051294512840666774,
+            "endpoint_mean": 0.032473089958128226,
+            "endpoint_std": 0.006026065091470402,
+            "steps_mean": 671.0,
+            "trial_results": [
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.027897807149568913,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.025476727617138126,
+                "success": true,
+                "trial": 0,
+                "seed": 20261103,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.029271679606698367,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.03111401683552681,
+                "success": true,
+                "trial": 1,
+                "seed": 20261104,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.0428357366036782,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.029092372040253476,
+                "success": true,
+                "trial": 2,
+                "seed": 20261105,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.029887136472567428,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.03945030538525433,
+                "success": true,
+                "trial": 3,
+                "seed": 20261106,
+                "passed": true
+              }
+            ]
+          },
+          "tier3_extreme_stress": {
+            "trials": 4,
+            "passed_count": 4,
+            "pass_rate": 1.0,
+            "route_completed_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.03287144914299143,
+            "rmse_std": 0.002957430880779936,
+            "endpoint_mean": 0.034621628753016,
+            "endpoint_std": 0.012595882822986066,
+            "steps_mean": 671.0,
+            "trial_results": [
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.041873652336718165,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.02913893185210687,
+                "success": true,
+                "trial": 0,
+                "seed": 20261103,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.021800023969724563,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.0319040533146477,
+                "success": true,
+                "trial": 1,
+                "seed": 20261104,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.05158615037484836,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.03309144584632106,
+                "success": true,
+                "trial": 2,
+                "seed": 20261105,
+                "passed": true
+              },
+              {
+                "case_id": "eval-01",
+                "reference_id": "eval-01:42843e377675f214aff6d4a0d1bbc139a566927b1962cac992271ab550b90338",
+                "steps": 671,
+                "endpoint_distance_m": 0.023226688330772894,
+                "route_completed": true,
+                "pole_collision": false,
+                "pole_contacts": [],
+                "fall": false,
+                "root_xy_rmse_m": 0.03735136555889008,
+                "success": true,
+                "trial": 3,
+                "seed": 20261106,
+                "passed": true
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

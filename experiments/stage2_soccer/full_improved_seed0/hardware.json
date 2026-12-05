@@ -1,0 +1,7 @@
+{
+  "cpu_count": 28,
+  "cuda_available": true,
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "free_bytes": 23956815872,
+  "total_bytes": 25757220864
+}

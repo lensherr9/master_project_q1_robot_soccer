@@ -1,0 +1,1 @@
+{"status": "completed", "update": 2500, "note": "second attempt after fixing the source_runtime.py CUDA/numpy action-noise crash; launched on P-cores with --warm-start-checkpoint; archived by scripts/finish_robust_push_seed0.sh"}

@@ -16,6 +16,7 @@ class SoccerSuperMimic(SuperMimic):
 
     def _model_losses(self, state, logits, label, terminated):
         pieces = []
+        orient_weight = float(getattr(self, "orientation_loss_weight", 1.0))
         for section, quat in [
             (slice(0, 57), slice(3, 7)),
             (slice(79, 92), slice(82, 86)),
@@ -33,6 +34,13 @@ class SoccerSuperMimic(SuperMimic):
                 .square()
                 .sum(-1)
             )
+            if orient_weight != 1.0 and quat in (slice(3, 7), slice(95, 99)):
+                pieces.append(
+                    (orient_weight - 1.0)
+                    * ((state[:, quat] - aligned[:, quat]) / self.model.scale[quat])
+                    .square()
+                    .sum(-1)
+                )
         return torch.stack(pieces, -1).sum(
             -1
         ).mean(), F.binary_cross_entropy_with_logits(logits, terminated)

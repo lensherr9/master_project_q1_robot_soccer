@@ -58,6 +58,9 @@ class SoccerRobot(Q1Robot):
         self.register_buffer(
             "half_fov", torch.deg2rad(torch.tensor(cfg["asset"]["camera_fov"])) / 2
         )
+        self.smooth_weight = 0.05
+        self.progress_weight = 3.0
+        self.approach_weight = 0.5
 
     def bounded_action(self, raw):
         action = raw.clamp(
@@ -182,7 +185,11 @@ class SoccerRobot(Q1Robot):
             next_state[:, :2] - next_state[:, 79:81]
         ).norm(dim=-1)
         smooth = (action - state[:, 57:79]).square().mean(-1)
-        return dt * (track + upright - 0.05 * smooth) + 3 * progress + 0.5 * approach
+        return (
+            dt * (track + upright - self.smooth_weight * smooth)
+            + self.progress_weight * progress
+            + self.approach_weight * approach
+        )
 
 
 def physical_states(arrays, sensors):

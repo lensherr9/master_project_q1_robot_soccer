@@ -13,6 +13,13 @@ Q1 Robot Soccer is a research and development project built around the Qiyuan Q1
 
 [Features](#features) · [Courses](#courses) · [Quick Start](#quick-start) · [Requirements](#requirements) · [Project Structure](#project-structure) · [Development](#development)
 
+## Group Experiment Results & Handoff (Stage 0–3)
+
+- **Factual Experiment Handoff**: [docs/experiment-handoff.md](docs/experiment-handoff.md) (summary of Stage 0–3 baselines, improvements, stress eval, and 4 demo videos)
+- **Summary Tables & SVG Figures**: [experiments/figures/summary_tables.md](experiments/figures/summary_tables.md) ([Fig 1 Soccer Gate](experiments/figures/fig1_soccer_orientation_and_updates.svg) · [Fig 2 Pole Drift](experiments/figures/fig2_pole_actor_drift_comparison.svg) · [Fig 3 Pole Stress](experiments/figures/fig3_pole_stress_bars.svg); reproducible via `python3 scripts/plot_stage2_results.py`)
+- **Lab Setup & Reproduction Guide**: [docs/lab-runbook.md](docs/lab-runbook.md)
+- **Trained Checkpoints & Demo Videos (excluded from Git)**: See **Releases** on the repository sidebar for the representative `best.pt` weights and 720p@50fps `.mp4` videos (`final_deliverables_for_usb.tar.gz`).
+
 ## Features
 
 - **Multiple robot tasks:** Soccer kicking and continuous pole weaving provide different entry points for locomotion and policy research.

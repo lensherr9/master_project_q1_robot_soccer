@@ -155,6 +155,7 @@ def run_source_episode(
     reward_tuning: RewardTuningCfg = SOURCE_REWARD_TUNING,
     max_steps: int | None = None,
     randomize: bool = False,
+    stop_on_push: bool = True,
     show_gui: bool = False,
     environment: SourcePoleEnvironment | None = None,
     viewer=None,
@@ -219,7 +220,10 @@ def run_source_episode(
                 raise ValueError("Source actor must output 22 actions")
             executed = action
             if action_noise:
-                executed = action + rng.normal(0.0, action_noise, 22).astype(np.float32)
+                noise = rng.normal(0.0, action_noise, 22).astype(np.float32)
+                executed = action + torch.as_tensor(
+                    noise, device=action.device, dtype=action.dtype
+                )
             reward_action = action if clean_policy_actions else executed
             replay_context = context.clone()
             next_state_np, transition = environment.step(executed[0].cpu().numpy())
@@ -249,7 +253,11 @@ def run_source_episode(
             terminal = fall_now or pole_collision
             # Pushes are exogenous: source replay starts a fresh sampling segment
             # from the perturbed state so no imagined window crosses the impulse.
-            boundary = terminal or next_frame >= last_frame or bool(transition["pushed"])
+            # When evaluating disturbance recovery (stop_on_push=False), keep
+            # rolling out after exogenous pushes until route end or true failure.
+            boundary = terminal or next_frame >= last_frame or (
+                bool(transition["pushed"]) if stop_on_push else False
+            )
             cause = (
                 "pole_collision"
                 if pole_collision

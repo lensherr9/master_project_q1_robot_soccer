@@ -1,0 +1,12 @@
+{
+  "policy": "strict_success_only_v1",
+  "expert_training_episodes": 152,
+  "expert_training_transitions": 68610,
+  "restored_online_training_episodes": 180,
+  "excluded_unsuccessful_expert_episodes": 0,
+  "training_transitions": 147026,
+  "unsuccessful_training_episodes": 0,
+  "online_unsuccessful": "discarded before replay and disk archive",
+  "validation_episodes": 22,
+  "validation_used_for_fitting": false
+}

@@ -1,0 +1,229 @@
+{
+  "seed": 20261103,
+  "trials": 20,
+  "device": "cuda:0",
+  "cases": [
+    "nominal-01",
+    "eval-01"
+  ],
+  "tiers": [
+    "tier0_clean",
+    "tier1_sensor_action_noise",
+    "tier2_domain_rand_push",
+    "tier3_extreme_stress"
+  ],
+  "checkpoints": [
+    {
+      "label": "robust_push_seed0",
+      "path": "/home/ubuntu-user/robot soccer/master_project_q1_robot_soccer/logs/q1-pole-weaving-s2-robust_push-seed0/run-20261128-225844/best.pt",
+      "results": {
+        "nominal-01": {
+          "tier0_clean": {
+            "trials": 20,
+            "passed_count": 20,
+            "pass_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.036040598446202554,
+            "rmse_std": 0.0,
+            "endpoint_mean": 0.055872911063952216,
+            "endpoint_std": 0.0,
+            "steps_mean": 675.0
+          },
+          "tier1_sensor_action_noise": {
+            "trials": 20,
+            "passed_count": 20,
+            "pass_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.03740414558797547,
+            "rmse_std": 0.003576592389466398,
+            "endpoint_mean": 0.05478657835665025,
+            "endpoint_std": 0.0062018385370368155,
+            "steps_mean": 675.0
+          },
+          "tier2_domain_rand_push": {
+            "trials": 20,
+            "passed_count": 0,
+            "pass_rate": 0.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.01182451711724376,
+            "rmse_std": 0.0030786965492079882,
+            "endpoint_mean": 5.148007659229496,
+            "endpoint_std": 0.29429060954650443,
+            "steps_mean": 107.15
+          },
+          "tier3_extreme_stress": {
+            "trials": 20,
+            "passed_count": 0,
+            "pass_rate": 0.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.013613054956071517,
+            "rmse_std": 0.004242447419947445,
+            "endpoint_mean": 5.153132853807543,
+            "endpoint_std": 0.2910557786691309,
+            "steps_mean": 107.15
+          }
+        },
+        "eval-01": {
+          "tier0_clean": {
+            "trials": 20,
+            "passed_count": 20,
+            "pass_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.03847032578253219,
+            "rmse_std": 0.0,
+            "endpoint_mean": 0.05177551312688037,
+            "endpoint_std": 0.0,
+            "steps_mean": 671.0
+          },
+          "tier1_sensor_action_noise": {
+            "trials": 20,
+            "passed_count": 20,
+            "pass_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.03725859984602696,
+            "rmse_std": 0.00195069205659943,
+            "endpoint_mean": 0.04847489366892131,
+            "endpoint_std": 0.006071670581602512,
+            "steps_mean": 671.0
+          },
+          "tier2_domain_rand_push": {
+            "trials": 20,
+            "passed_count": 0,
+            "pass_rate": 0.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.012097037140309751,
+            "rmse_std": 0.0032177383507510267,
+            "endpoint_mean": 5.24637156027015,
+            "endpoint_std": 0.29882368093961964,
+            "steps_mean": 107.15
+          },
+          "tier3_extreme_stress": {
+            "trials": 20,
+            "passed_count": 0,
+            "pass_rate": 0.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.013035421963157828,
+            "rmse_std": 0.003780663781435486,
+            "endpoint_mean": 5.243644566307504,
+            "endpoint_std": 0.3003134689203191,
+            "steps_mean": 107.15
+          }
+        }
+      }
+    },
+    {
+      "label": "robust_push_seed1",
+      "path": "/home/ubuntu-user/robot soccer/master_project_q1_robot_soccer/logs/q1-pole-weaving-s2-robust_push-seed1/run-20261128-220937/best.pt",
+      "results": {
+        "nominal-01": {
+          "tier0_clean": {
+            "trials": 20,
+            "passed_count": 20,
+            "pass_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.025216758978507742,
+            "rmse_std": 0.0,
+            "endpoint_mean": 0.026635175909441,
+            "endpoint_std": 6.938893903907228e-18,
+            "steps_mean": 675.0
+          },
+          "tier1_sensor_action_noise": {
+            "trials": 20,
+            "passed_count": 17,
+            "pass_rate": 0.85,
+            "fall_rate": 0.15,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.03497323938048201,
+            "rmse_std": 0.012705244916710717,
+            "endpoint_mean": 0.7104719680713931,
+            "endpoint_std": 1.6176490780820239,
+            "steps_mean": 594.6
+          },
+          "tier2_domain_rand_push": {
+            "trials": 20,
+            "passed_count": 0,
+            "pass_rate": 0.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.017017528647479713,
+            "rmse_std": 0.005638400599756795,
+            "endpoint_mean": 5.136440264520756,
+            "endpoint_std": 0.3016684996906085,
+            "steps_mean": 107.15
+          },
+          "tier3_extreme_stress": {
+            "trials": 20,
+            "passed_count": 0,
+            "pass_rate": 0.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.01695499694350288,
+            "rmse_std": 0.0057063494639322575,
+            "endpoint_mean": 5.139619515126737,
+            "endpoint_std": 0.29900758681570505,
+            "steps_mean": 107.15
+          }
+        },
+        "eval-01": {
+          "tier0_clean": {
+            "trials": 20,
+            "passed_count": 20,
+            "pass_rate": 1.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.021816523067955212,
+            "rmse_std": 3.469446951953614e-18,
+            "endpoint_mean": 0.040822617881712264,
+            "endpoint_std": 0.0,
+            "steps_mean": 671.0
+          },
+          "tier1_sensor_action_noise": {
+            "trials": 20,
+            "passed_count": 17,
+            "pass_rate": 0.85,
+            "fall_rate": 0.15,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.03791368830388757,
+            "rmse_std": 0.018609934151089896,
+            "endpoint_mean": 0.14221671391563379,
+            "endpoint_std": 0.25219841651569513,
+            "steps_mean": 656.65
+          },
+          "tier2_domain_rand_push": {
+            "trials": 20,
+            "passed_count": 0,
+            "pass_rate": 0.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.016130361873219666,
+            "rmse_std": 0.005008704424452299,
+            "endpoint_mean": 5.234489176198602,
+            "endpoint_std": 0.3063499271344081,
+            "steps_mean": 107.15
+          },
+          "tier3_extreme_stress": {
+            "trials": 20,
+            "passed_count": 0,
+            "pass_rate": 0.0,
+            "fall_rate": 0.0,
+            "pole_collision_rate": 0.0,
+            "rmse_mean": 0.017175240102390906,
+            "rmse_std": 0.0056833245071802275,
+            "endpoint_mean": 5.236498036490522,
+            "endpoint_std": 0.30673874314413396,
+            "steps_mean": 107.15
+          }
+        }
+      }
+    }
+  ]
+}

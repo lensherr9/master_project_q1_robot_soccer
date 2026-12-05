@@ -8,6 +8,7 @@ import os
 from dataclasses import asdict, dataclass, fields
 import hashlib
 import json
+import math
 from pathlib import Path
 import signal
 import subprocess
@@ -64,6 +65,12 @@ class TrainConfig:
     max_base_height_rmse: float = 0.02
     max_base_orientation_rmse: float = 0.12
     max_critic_relative_rmse: float = 0.35
+    orientation_loss_weight: float = 1.0
+    model_lr_cosine_floor: float = 1.0
+    anchor_weight_final: float | None = None
+    smooth_weight: float = 0.05
+    progress_weight: float = 3.0
+    approach_weight: float = 0.5
 
     @classmethod
     def load(cls, path):
@@ -125,6 +132,18 @@ class TrainConfig:
             <= 0
         ):
             raise ValueError("Invalid critic warmup or policy trust settings")
+        if (
+            result.orientation_loss_weight <= 0
+            or not (0.0 < result.model_lr_cosine_floor <= 1.0)
+            or result.smooth_weight < 0
+            or result.progress_weight <= 0
+            or result.approach_weight < 0
+            or (
+                result.anchor_weight_final is not None
+                and result.anchor_weight_final < 0
+            )
+        ):
+            raise ValueError("Invalid orientation, schedule or reward weight settings")
         return result
 
 
@@ -173,6 +192,9 @@ def reserve_device(cfg):
 def build(cfg, replay):
     identity()
     robot = SoccerRobot().to(cfg.device)
+    robot.smooth_weight = cfg.smooth_weight
+    robot.progress_weight = cfg.progress_weight
+    robot.approach_weight = cfg.approach_weight
     actor = VisionPolicy(robot.cfg, cfg.checkpoint).to(cfg.device)
     model = SoccerWorldModel(robot).to(cfg.device)
     critic = SoccerCritic(robot).to(cfg.device)
@@ -186,6 +208,7 @@ def build(cfg, replay):
         horizon=cfg.horizon,
         normalize_model_objective=True,
     )
+    algorithm.orientation_loss_weight = cfg.orientation_loss_weight
     for group in algorithm.actor_optimizer.param_groups:
         group["lr"] = cfg.actor_learning_rate
     if cfg.warm_start_model:
@@ -209,6 +232,13 @@ def compatible_baseline(baseline, seeds):
         if baseline is not None and baseline.get("seeds") == list(seeds)
         else None
     )
+
+
+def _cosine_anneal(initial: float, final: float, progress: float) -> float:
+    """Cosine-decay a scalar parameter from `initial` to `final` over `progress` in [0, 1]."""
+    clamped = min(max(progress, 0.0), 1.0)
+    cosine = 0.5 * (1.0 + math.cos(math.pi * clamped))
+    return final + (initial - final) * cosine
 
 
 def rejection_limit_reached(cfg, count):
@@ -472,6 +502,28 @@ def train(cfg, resume=None):
         for iteration in range(start + 1, cfg.iterations + 1):
             if stopped:
                 break
+            if cfg.model_lr_cosine_floor < 1.0:
+                lr_progress = (iteration - 1) / max(cfg.iterations - 1, 1)
+                current_model_lr = _cosine_anneal(
+                    cfg.learning_rate,
+                    cfg.learning_rate * cfg.model_lr_cosine_floor,
+                    lr_progress,
+                )
+                for group in algorithm.model_optimizer.param_groups:
+                    group["lr"] = current_model_lr
+                for group in algorithm.critic_optimizer.param_groups:
+                    group["lr"] = current_model_lr
+            if cfg.anchor_weight_final is None or cfg.iterations <= cfg.model_warmup:
+                effective_anchor_weight = float(cfg.anchor_weight)
+            else:
+                anchor_progress = (iteration - cfg.model_warmup) / (
+                    cfg.iterations - cfg.model_warmup
+                )
+                effective_anchor_weight = _cosine_anneal(
+                    float(cfg.anchor_weight),
+                    float(cfg.anchor_weight_final),
+                    anchor_progress,
+                )
             record = {"iteration": iteration}
             for _ in range(cfg.model_batches):
                 record.update(
@@ -524,7 +576,7 @@ def train(cfg, resume=None):
                     algorithm.improve_policy(
                         batch,
                         anchor_batch=batch,
-                        anchor_weight=cfg.anchor_weight,
+                        anchor_weight=effective_anchor_weight,
                         bootstrap_weight=cfg.bootstrap_weight,
                         fit_critic=False,
                     )
@@ -583,6 +635,10 @@ def train(cfg, resume=None):
                 accepted_policy_updates=trust.accepted_updates,
                 consecutive_rejections=trust.consecutive_rejections,
                 actor_learning_rate=algorithm.actor_optimizer.param_groups[0]["lr"],
+                model_learning_rate=float(
+                    algorithm.model_optimizer.param_groups[0]["lr"]
+                ),
+                effective_anchor_weight=float(effective_anchor_weight),
                 training_replay_episodes=len(replay.episodes),
                 training_unsuccessful_episodes=sum(
                     not replay.is_success(e["meta"]) for e in replay.episodes

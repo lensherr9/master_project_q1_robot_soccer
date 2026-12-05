@@ -15,6 +15,13 @@ Q1 Robot Soccer 基于启元 Q1 人形机器人，围绕踢球和S 型绕杆，�
 
 [核心特性](#核心特性) · [任务与演示](#任务与演示) · [快速开始](#快速开始) · [环境与资源要求](#环境与资源要求) · [项目结构](#项目结构) · [开发与扩展](#开发与扩展)
 
+## 小组实验成果与交接入口（Stage 0–3）
+
+- **实验事实与报告素材交接**：[docs/experiment-handoff.md](docs/experiment-handoff.md)（各阶段改动、核心数字、4 段演示视频说明）
+- **汇总数据表与高清矢量图**：[experiments/figures/summary_tables.md](experiments/figures/summary_tables.md)（[图 1 踢球门控与通量](experiments/figures/fig1_soccer_orientation_and_updates.svg) · [图 2 绕杆防漂移](experiments/figures/fig2_pole_actor_drift_comparison.svg) · [图 3 绕杆 4 档压测](experiments/figures/fig3_pole_stress_bars.svg)，运行 `python3 scripts/plot_stage2_results.py` 可直接复现）
+- **机房复现与环境排雷指南**：[docs/lab-runbook.md](docs/lab-runbook.md)
+- **模型权重与演示视频（不入 Git）**：请前往本仓库右侧 **Releases** 下载代表性 `best.pt` 与 4 段 720p@50fps `.mp4` 演示视频（`final_deliverables_for_usb.tar.gz`）。
+
 ## 核心特性
 
 - **多类机器人任务**：覆盖踢球与连续绕杆，为运动控制和策略提供不同的实验入口。

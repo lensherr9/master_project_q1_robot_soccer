@@ -134,7 +134,13 @@ def _checkpoint_identity(
     seed: int,
     device: str,
     resume_checkpoint: Path | None,
+    warm_start_checkpoint: Path | None = None,
 ) -> dict:
+    resolved_warm_start = (
+        Path(warm_start_checkpoint).expanduser().resolve()
+        if warm_start_checkpoint
+        else None
+    )
     return {
         "format": SOURCE_CHECKPOINT_FORMAT,
         "profile": "pole-weaving",
@@ -163,6 +169,8 @@ def _checkpoint_identity(
         "started_unix": time.time(),
         "resume_checkpoint": str(resume_checkpoint.resolve()) if resume_checkpoint else None,
         "resume_checkpoint_sha256": digest(resume_checkpoint) if resume_checkpoint else None,
+        "warm_start_checkpoint": str(resolved_warm_start) if resolved_warm_start else None,
+        "warm_start_checkpoint_sha256": digest(resolved_warm_start) if resolved_warm_start else None,
     }
 
 
@@ -260,6 +268,54 @@ def load_resume_checkpoint(
     if update >= recipe.total_updates:
         raise ValueError(
             f"Resume checkpoint has already completed all {recipe.total_updates} updates"
+        )
+    return payload, update
+
+
+def load_warm_start_checkpoint(
+    path: Path,
+    *,
+    recipe: SourceRecipe,
+    manifest_path: Path,
+    source_manifest_path: Path,
+) -> tuple[dict, int]:
+    """Load a project-trained checkpoint for Stage 2 warm-start (allows new config/recipe)."""
+    path = Path(path).expanduser().resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"Pole warm-start checkpoint not found: {path}")
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    if not isinstance(payload, dict):
+        raise ValueError("Warm-start checkpoint must be a mapping")
+    if payload.get("format") != SOURCE_CHECKPOINT_FORMAT:
+        raise ValueError(
+            "Warm-start checkpoint is not a project-trained pole-profile checkpoint "
+            f"({SOURCE_CHECKPOINT_FORMAT!r})"
+        )
+    identity = payload.get("identity")
+    if not isinstance(identity, dict):
+        raise ValueError("Warm-start checkpoint is missing its pole-profile identity")
+    if identity.get("profile") != "pole-weaving":
+        raise ValueError("Warm-start checkpoint profile is not pole-weaving")
+    if identity.get("source_final_checkpoint_loaded") is not False:
+        raise ValueError(
+            "Warm-start checkpoint does not prove the source final actor was never loaded"
+        )
+    if identity.get("source_warmup_checkpoint_sha256") != recipe.warmup_checkpoint_sha256:
+        raise ValueError("Warm-start checkpoint was initialized from a different source warmup")
+    if identity.get("source_revision") != recipe.source_revision:
+        raise ValueError("Warm-start checkpoint source revision differs from the registered task")
+    source_manifest = json.loads(Path(source_manifest_path).read_text())
+    if identity.get("robot_xml_sha256") != source_manifest["robot_contract"]["xml_sha256"]:
+        raise ValueError("Warm-start checkpoint robot XML hash differs from the source contract")
+    if identity.get("data_manifest_sha256") != digest(manifest_path):
+        raise ValueError("Warm-start checkpoint was trained on a different pole data manifest")
+    raw_update = payload.get("update")
+    if isinstance(raw_update, bool) or not isinstance(raw_update, int):
+        raise ValueError(f"Warm-start checkpoint update must be an integer, got {raw_update!r}")
+    update = int(raw_update)
+    if not 0 < update < recipe.total_updates:
+        raise ValueError(
+            f"Warm-start update must satisfy 0 < update < {recipe.total_updates}, got {update}"
         )
     return payload, update
 
@@ -424,16 +480,24 @@ def _evaluate(
     seed: int,
     device: str,
     budget: TrainingBudget,
+    evaluator=None,
 ) -> dict:
-    reports = evaluate_source_cases(
-        actor,
-        robot,
-        motions,
-        cases,
-        run_dir / "evaluation.xml",
-        device=device,
-        seed=seed,
-    )
+    if evaluator is not None:
+        state = {
+            name: value.detach().cpu()
+            for name, value in actor.state_dict().items()
+        }
+        reports = evaluator.evaluate(state, cases, seed=seed)
+    else:
+        reports = evaluate_source_cases(
+            actor,
+            robot,
+            motions,
+            cases,
+            run_dir / "evaluation.xml",
+            device=device,
+            seed=seed,
+        )
     budget.charge(sum(int(row["steps"]) for row in reports.values()))
     return reports
 
@@ -442,6 +506,7 @@ def train_source(
     config_path: Path,
     resume_checkpoint: Path | None = None,
     *,
+    warm_start_checkpoint: Path | None = None,
     max_updates: int | None = None,
     episode_counts: dict[str, int] | None = None,
     device: str | None = None,
@@ -451,6 +516,8 @@ def train_source(
     ``max_updates`` and ``episode_counts`` exist for bounded smoke runs; the
     production budget remains the resolved source recipe.
     """
+    if resume_checkpoint is not None and warm_start_checkpoint is not None:
+        raise ValueError("Cannot pass both resume_checkpoint and warm_start_checkpoint")
     config_path = Path(config_path).resolve()
     report = preflight(config_path)
     if not report["training_ready"]:
@@ -548,6 +615,22 @@ def train_source(
             algorithm.critic_optimizer.load_state_dict(resume_payload["critic_optimizer"])
             best_score = float(resume_payload.get("best_score", float("inf")))
             patience = int(resume_payload.get("patience", 0))
+        elif warm_start_checkpoint is not None:
+            warm_payload, completed_updates = load_warm_start_checkpoint(
+                warm_start_checkpoint,
+                recipe=recipe,
+                manifest_path=manifest_path,
+                source_manifest_path=source_manifest_path,
+            )
+            actor.load_state_dict(warm_payload["actor"], strict=True)
+            world.load_state_dict(warm_payload["model"], strict=True)
+            critic.load_state_dict(warm_payload["critic"], strict=True)
+            algorithm.model_optimizer.load_state_dict(warm_payload["model_optimizer"])
+            algorithm.critic_optimizer.load_state_dict(warm_payload["critic_optimizer"])
+            if not config.get("reset_actor_optimizer_on_warm_start", True):
+                algorithm.actor_optimizer.load_state_dict(warm_payload["actor_optimizer"])
+            best_score = float("inf")
+            patience = 0
 
         identity = _checkpoint_identity(
             config=config,
@@ -560,6 +643,7 @@ def train_source(
             seed=seed,
             device=device,
             resume_checkpoint=resume_checkpoint,
+            warm_start_checkpoint=warm_start_checkpoint,
         )
         identity["resumed_from_update"] = completed_updates
         atomic_json(run_dir / "identity.json", identity)
@@ -594,7 +678,23 @@ def train_source(
         metrics_path = run_dir / "metrics.jsonl"
         limit = recipe.total_updates if max_updates is None else int(max_updates)
         evaluation_interval = max(1, int(config.get("evaluation_interval", 25)))
+        skip_frozen_eval = bool(config.get("skip_frozen_warmup_eval", False))
         last_update = completed_updates
+        eval_workers = int(config.get("eval_workers", 0) or 0)
+        evaluator = None
+        if eval_workers > 1:
+            from .parallel_eval import ParallelEvaluator
+
+            evaluator = ParallelEvaluator(
+                config_path=config_path,
+                device=device,
+                workers=eval_workers,
+                ref_root=run_dir / "eval_pool",
+            )
+            print(
+                f"[parallel-eval] {eval_workers} workers pinned to cores {evaluator.cores}",
+                flush=True,
+            )
         for update in range(next_update, limit + 1):
             stage = recipe.stage_for_update(update)
             if stage.name != current_stage.name:
@@ -661,6 +761,13 @@ def train_source(
                 or update == limit
                 or stage.end_update == update
             )
+            if (
+                skip_frozen_eval
+                and not stage.actor_updates_enabled
+                and update < stage.end_update
+                and update != limit
+            ):
+                should_evaluate = False
             evaluation = None
             if should_evaluate:
                 evaluation = _evaluate(
@@ -672,6 +779,7 @@ def train_source(
                     seed=seed + 30000,
                     device=device,
                     budget=budget,
+                    evaluator=evaluator,
                 )
                 score = sum(
                     row["root_xy_rmse_m"]
@@ -703,6 +811,8 @@ def train_source(
                 torch.save(payload, run_dir / "latest.pt")
                 if accepted and score <= best_score:
                     torch.save(payload, run_dir / "best.pt")
+                if update == recipe.stages[0].end_update:
+                    torch.save(payload, run_dir / "warmup_2000.pt")
                 if patience >= int(config.get("success_patience", 100)):
                     stop_reason = {
                         "reason": "success_patience_exhausted",
@@ -710,6 +820,18 @@ def train_source(
                         "best_score": best_score,
                     }
                     break
+            elif update == recipe.stages[0].end_update:
+                payload = checkpoint_payload(
+                    algorithm=algorithm,
+                    recipe=recipe,
+                    config=config,
+                    identity=identity,
+                    update=update,
+                    stage=stage,
+                    best_score=best_score,
+                    patience=patience,
+                )
+                torch.save(payload, run_dir / "warmup_2000.pt")
             if budget.remaining() <= 0:
                 stop_reason = {
                     "reason": "max_environment_steps",
@@ -724,6 +846,8 @@ def train_source(
                     "environment_steps": budget.steps,
                 }
                 break
+        if evaluator is not None:
+            evaluator.close()
         if last_update > completed_updates:
             # Always publish the last completed update, even when the final
             # update did not land on an evaluation boundary.
@@ -775,7 +899,9 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Source-compatible pole training")
     parser.add_argument("--config", type=Path, default=COURSE_ROOT / "pole_task/config.json")
     parser.add_argument("--preflight-only", action="store_true")
-    parser.add_argument("--resume-checkpoint", type=Path)
+    checkpoint_group = parser.add_mutually_exclusive_group()
+    checkpoint_group.add_argument("--resume-checkpoint", type=Path)
+    checkpoint_group.add_argument("--warm-start-checkpoint", type=Path)
     parser.add_argument("--max-updates", type=int)
     args = parser.parse_args(argv)
     if args.preflight_only:
@@ -790,6 +916,7 @@ def main(argv=None) -> int:
         train_source(
             args.config,
             args.resume_checkpoint,
+            warm_start_checkpoint=args.warm_start_checkpoint,
             max_updates=args.max_updates,
         )
     )

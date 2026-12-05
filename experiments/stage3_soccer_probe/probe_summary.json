@@ -1,0 +1,25 @@
+{
+  "probe": "stage3_soccer_relaxed_gate_150iter",
+  "base_checkpoint": "logs/q1-robot-supermimic-20261128-170848/last.pt (iteration 1500, 21/22)",
+  "config_changes": {
+    "max_success_drop": 0.05,
+    "actor_learning_rate": 3e-07,
+    "iterations": 1650
+  },
+  "start_iteration": 1500,
+  "end_iteration": 1650,
+  "baseline_success_rate": 0.9545454545454546,
+  "final_success_rate": 0.9090909090909091,
+  "best_success_rate": 0.9545454545454546,
+  "iterations_at_22_of_22": 0,
+  "accepted_updates": 138,
+  "rejected_updates": 12,
+  "max_consecutive_rejections": 0,
+  "success_rate_histogram": {
+    "18/22": 2,
+    "19/22": 25,
+    "20/22": 50,
+    "21/22": 73
+  },
+  "conclusion": "放宽门控（5% + 3e-7）彻底解除了零接受锁死（150 轮 138 次接受、连续被拒 0），但未带来成功率提升：最好仍为 21/22，从未出现 22/22，终点回落到 20/22。说明瓶颈不在接受准则，而在模型本身的能力平台。"
+}

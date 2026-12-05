@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "device": "cuda:0",
+  "hardware": {
+    "cpu_count": 20,
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "free_bytes": 24499978240,
+    "total_bytes": 25769803776
+  },
+  "vendor_commit": "118338b19dcd14f768d1e7de5a48d04b78987688",
+  "vendor_core_unmodified": true,
+  "training_episodes": 152,
+  "successful_training_references": 152,
+  "validation_episodes": 22,
+  "teacher_raw_action_max_error": 0.0,
+  "control_contract": "joint_target_and_torque_limits_v1",
+  "formal_training_started": false,
+  "sensor_max_absolute_error": 5.960464477539062e-07,
+  "camera_fk_max_absolute_error": 1.9335366108208518e-07,
+  "frames": 12
+}

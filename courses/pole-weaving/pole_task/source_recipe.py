@@ -81,6 +81,7 @@ class SourceRecipe:
     modeled_action_delay: bool
     learning_rate_period_updates: int
     learning_rate_floor: float
+    actor_stage_lr_cosine_floor: float | None = None
 
     @property
     def total_updates(self) -> int:
@@ -119,14 +120,25 @@ class SourceRecipe:
     def optimizer_rates(self, iteration: int) -> dict[str, float]:
         """Learning rates scheduled for the model, actor, and critic."""
         factor = self.learning_rate_factor(iteration)
+        actor_factor = factor
+        if self.actor_stage_lr_cosine_floor is not None:
+            update = iteration + 1
+            actor_stage = self.stages[1]
+            if update >= actor_stage.start_update:
+                denom = max(1, actor_stage.updates - 1)
+                progress = min(max(0, update - actor_stage.start_update), denom) / denom
+                floor = self.actor_stage_lr_cosine_floor
+                actor_factor = floor + (1.0 - floor) * 0.5 * (
+                    1.0 + math.cos(math.pi * progress)
+                )
         return {
             "model": self.model_optimizer.learning_rate * factor,
-            "actor": self.actor_optimizer.learning_rate * factor,
+            "actor": self.actor_optimizer.learning_rate * actor_factor,
             "critic": self.critic_optimizer.learning_rate * factor,
         }
 
     def to_dict(self) -> dict:
-        return {
+        document = {
             "format": self.format,
             "source_revision": self.source_revision,
             "warmup_checkpoint_id": self.warmup_checkpoint_id,
@@ -165,6 +177,9 @@ class SourceRecipe:
                 "floor": self.learning_rate_floor,
             },
         }
+        if self.actor_stage_lr_cosine_floor is not None:
+            document["actor_stage_lr_cosine_floor"] = self.actor_stage_lr_cosine_floor
+        return document
 
 
 def _optimizer_dict(settings: OptimizerSettings) -> dict:
@@ -248,6 +263,7 @@ def resolve_source_recipe(
         else ROOT
     )
     config = json.loads(config_path.read_text())
+    experimental = bool(config.get("allow_experimental_recipe", False))
     settings = config.get("source_training")
     if not isinstance(settings, dict):
         raise ValueError("Pole config must define a source_training recipe")
@@ -265,10 +281,13 @@ def resolve_source_recipe(
         raise ValueError("Source recipe stages must be the ordered pair (warmup, actor)")
     warmup = _stage("warmup", stage_settings["warmup"], start_update=1)
     actor = _stage("actor", stage_settings["actor"], start_update=warmup.updates + 1)
+    if warmup.updates <= 0 or actor.updates <= 0:
+        raise ValueError("Source stage update budgets must be positive")
     stages = (warmup, actor)
 
-    _expect(warmup.updates, int(training["warmup_updates"]), "Warmup update budget")
-    _expect(warmup.updates, int(warmup_train["iterations"]), "Warmup source iterations")
+    if not experimental:
+        _expect(warmup.updates, int(training["warmup_updates"]), "Warmup update budget")
+        _expect(warmup.updates, int(warmup_train["iterations"]), "Warmup source iterations")
     _expect(
         warmup.actor_updates_enabled,
         int(warmup_train["actor_warmup_updates"]) < warmup.updates,
@@ -281,12 +300,13 @@ def resolve_source_recipe(
         "Warmup pole-input freezing",
     )
 
-    _expect(actor.updates, int(training["actor_updates"]), "Actor update budget")
-    _expect(
-        actor.updates,
-        int(actor_train["iterations"]) - warmup.updates,
-        "Actor source iterations after the warmup checkpoint",
-    )
+    if not experimental:
+        _expect(actor.updates, int(training["actor_updates"]), "Actor update budget")
+        _expect(
+            actor.updates,
+            int(actor_train["iterations"]) - warmup.updates,
+            "Actor source iterations after the warmup checkpoint",
+        )
     _expect(
         actor.actor_updates_enabled,
         int(actor_train["actor_warmup_updates"]) == 0,
@@ -307,43 +327,49 @@ def resolve_source_recipe(
     model_learning_rate = float(settings["model_learning_rate"])
     critic_learning_rate = float(settings["critic_learning_rate"])
     actor_learning_rate = float(settings["actor_learning_rate"])
-    _expect(model_learning_rate, float(warmup_train["learning_rate"]), "Warmup model learning rate")
-    _expect(model_learning_rate, float(actor_train["learning_rate"]), "Actor-stage model learning rate")
-    _expect(critic_learning_rate, float(actor_train["learning_rate"]), "Critic learning rate")
-    _expect(actor_learning_rate, float(warmup_train["actor_learning_rate"]), "Warmup actor learning rate")
-    _expect(actor_learning_rate, float(actor_train["actor_learning_rate"]), "Actor learning rate")
-    _expect(actor_learning_rate, float(training["actor_learning_rate"]), "Manifest actor learning rate")
+    if not experimental:
+        _expect(model_learning_rate, float(warmup_train["learning_rate"]), "Warmup model learning rate")
+        _expect(model_learning_rate, float(actor_train["learning_rate"]), "Actor-stage model learning rate")
+        _expect(critic_learning_rate, float(actor_train["learning_rate"]), "Critic learning rate")
+        _expect(actor_learning_rate, float(warmup_train["actor_learning_rate"]), "Warmup actor learning rate")
+        _expect(actor_learning_rate, float(actor_train["actor_learning_rate"]), "Actor learning rate")
+        _expect(actor_learning_rate, float(training["actor_learning_rate"]), "Manifest actor learning rate")
 
     imagination_horizon = int(settings["imagination_horizon"])
-    _expect(imagination_horizon, int(training["imagination_horizon"]), "Imagination horizon")
-    _expect(
-        imagination_horizon,
-        int(warmup_train.get("imagination_horizon", 32)),
-        "Warmup source imagination horizon",
-    )
-    _expect(
-        imagination_horizon,
-        int(actor_train.get("imagination_horizon", 32)),
-        "Actor source imagination horizon",
-    )
+    if imagination_horizon <= 0:
+        raise ValueError("Imagination horizon must be positive")
+    if not experimental:
+        _expect(imagination_horizon, int(training["imagination_horizon"]), "Imagination horizon")
+        _expect(
+            imagination_horizon,
+            int(warmup_train.get("imagination_horizon", 32)),
+            "Warmup source imagination horizon",
+        )
+        _expect(
+            imagination_horizon,
+            int(actor_train.get("imagination_horizon", 32)),
+            "Actor source imagination horizon",
+        )
 
     model_batch_size = int(settings["model_batch_size"])
     policy_batch_size = int(settings["policy_batch_size"])
     model_batches = int(settings["model_batches"])
     critic_epochs = int(settings["critic_epochs"])
     critic_minibatches = int(settings["critic_minibatches"])
-    for label, value, source_value in (
-        ("Model batch size", model_batch_size, actor_train["model_batch_size"]),
-        ("Policy batch size", policy_batch_size, actor_train["policy_batch_size"]),
-        ("Model batches", model_batches, actor_train["model_batches"]),
-        ("Critic epochs", critic_epochs, actor_train["critic_epochs"]),
-        ("Critic minibatches", critic_minibatches, actor_train["critic_minibatches"]),
-    ):
-        _expect(value, int(source_value), label)
+    if not experimental:
+        for label, value, source_value in (
+            ("Model batch size", model_batch_size, actor_train["model_batch_size"]),
+            ("Policy batch size", policy_batch_size, actor_train["policy_batch_size"]),
+            ("Model batches", model_batches, actor_train["model_batches"]),
+            ("Critic epochs", critic_epochs, actor_train["critic_epochs"]),
+            ("Critic minibatches", critic_minibatches, actor_train["critic_minibatches"]),
+        ):
+            _expect(value, int(source_value), label)
     if min(model_batch_size, policy_batch_size, model_batches, critic_epochs, critic_minibatches) <= 0:
         raise ValueError("Source batch and critic update sizes must be positive")
 
     action_scale = float(settings["action_scale"])
+    _expect(action_scale, 0.5, "Action scale")
     _expect(action_scale, float(warmup_train["action_scale"]), "Warmup action scale")
     _expect(action_scale, float(actor_train["action_scale"]), "Actor action scale")
     _expect(bool(settings["clean_policy_actions"]), bool(actor_train["clean_policy_actions"]), "Clean policy actions")
@@ -356,8 +382,9 @@ def resolve_source_recipe(
     floor = float(schedule["floor"])
     if period <= 0 or not 0.0 <= floor <= 1.0:
         raise ValueError("Cosine learning-rate period/floor are invalid")
-    _expect(period, SOURCE_LEARNING_RATE_PERIOD, "Learning-rate period")
-    _expect(floor, SOURCE_LEARNING_RATE_FLOOR, "Learning-rate floor")
+    if not experimental:
+        _expect(period, SOURCE_LEARNING_RATE_PERIOD, "Learning-rate period")
+        _expect(floor, SOURCE_LEARNING_RATE_FLOOR, "Learning-rate floor")
 
     model_optimizer = _optimizer(
         "Model", settings["model_optimizer"], model_learning_rate
@@ -368,9 +395,25 @@ def resolve_source_recipe(
     actor_optimizer = _optimizer(
         "Actor", settings["actor_optimizer"], actor_learning_rate
     )
-    _expect(model_optimizer.betas, (0.9, 0.999), "Model optimizer betas")
-    _expect(critic_optimizer.betas, (0.9, 0.999), "Critic optimizer betas")
-    _expect(actor_optimizer.betas, (0.9, 0.95), "Actor optimizer betas")
+    if not experimental:
+        _expect(model_optimizer.betas, (0.9, 0.999), "Model optimizer betas")
+        _expect(critic_optimizer.betas, (0.9, 0.999), "Critic optimizer betas")
+        _expect(actor_optimizer.betas, (0.9, 0.95), "Actor optimizer betas")
+
+    actor_stage_lr_cosine_floor: float | None = None
+    if experimental:
+        raw_actor_floor = settings.get("actor_stage_lr_cosine_floor")
+        if raw_actor_floor is not None:
+            actor_stage_lr_cosine_floor = float(raw_actor_floor)
+            if not (0.0 < actor_stage_lr_cosine_floor <= 1.0):
+                raise ValueError(
+                    "actor_stage_lr_cosine_floor must be in (0.0, 1.0], "
+                    f"got {actor_stage_lr_cosine_floor}"
+                )
+    elif settings.get("actor_stage_lr_cosine_floor") is not None:
+        raise ValueError(
+            "actor_stage_lr_cosine_floor requires allow_experimental_recipe=true"
+        )
 
     return SourceRecipe(
         format="supermimic_source_task_7_7_recipe_v1",
@@ -402,6 +445,7 @@ def resolve_source_recipe(
         modeled_action_delay=bool(settings["modeled_action_delay"]),
         learning_rate_period_updates=period,
         learning_rate_floor=floor,
+        actor_stage_lr_cosine_floor=actor_stage_lr_cosine_floor,
     )
 
 
